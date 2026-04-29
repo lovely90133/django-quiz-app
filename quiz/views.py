@@ -50,7 +50,9 @@ def index(request, question_no):
 
     if request.method == 'POST' and question_no <= len(questions):
         answer = request.POST.get('answer')
-        session['quiz_answers'][question_no] = answer
+        quiz_answers = session.get('quiz_answers', {})
+        quiz_answers[question_no] = answer
+        session['quiz_answers'] = quiz_answers
 
         if len(session['quiz_answers']) == len(questions):
             correct_answers = 0

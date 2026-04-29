@@ -10,7 +10,7 @@ questions = {
     6: "What is the largest ocean in the world?",
     7: "What is the national animal of Australia?",
     8: "What is the smallest country in the world?",
-    9: "What is the world’s largest desert?",
+    9: "What is the world's largest desert?",
     10: "What is the largest bird in the world?"
 }
 
@@ -40,31 +40,41 @@ answers = {
     10: 'Ostrich'
 }
 
-results = {}
-
 def index(request, question_no):
+    session = request.session
+
+    if session.get('quiz_completed'):
+        return redirect('game_result')
+
     if request.method == 'POST' and question_no - 1 < len(questions) + 1:
         answer = request.POST.get('answer')
-        results[question_no - 1] = answer
+        session['quiz_answers'][question_no - 1] = answer
 
-    if len(results) == len(questions): 
-        correct_answers = 0
-        for i in range(1, len(questions) + 1):
-            if results[i] == answers[i]:
-                correct_answers += 1
-        return redirect(f'{reverse("game_result")}?score={correct_answers}&total_questions={len(questions)}')
+        if len(session['quiz_answers']) == len(questions):
+            correct_answers = 0
+            for i in range(1, len(questions) + 1):
+                if session['quiz_answers'].get(i) == answers[i]:
+                    correct_answers += 1
+            session['quiz_score'] = correct_answers
+            session['quiz_completed'] = True
+            return redirect('game_result')
+
+    session.setdefault('quiz_answers', {})
 
     question = questions[question_no]
     option_list = options[question_no]
     return render(request, 'gamePortal.html', {'question_no': question_no, 'question': question, 'options': option_list})
 
 def result(request):
-    score = request.GET.get('score')
-    total_questions = request.GET.get('total_questions')
+    session = request.session
+
+    if not session.get('quiz_completed'):
+        return redirect('game_portal', question_no=1)
+
+    score = session.get('quiz_score', 0)
+    total_questions = len(questions)
     return render(request, 'result.html', {'score': score, 'total_questions': total_questions})
 
 def retry(request):
-    global results
-    results = {} 
-
+    request.session.flush()
     return redirect('game_portal', question_no=1)

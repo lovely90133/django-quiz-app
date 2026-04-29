@@ -46,9 +46,11 @@ def index(request, question_no):
     if session.get('quiz_completed'):
         return redirect('game_result')
 
-    if request.method == 'POST' and question_no - 1 < len(questions) + 1:
+    session.setdefault('quiz_answers', {})
+
+    if request.method == 'POST' and question_no <= len(questions):
         answer = request.POST.get('answer')
-        session['quiz_answers'][question_no - 1] = answer
+        session['quiz_answers'][question_no] = answer
 
         if len(session['quiz_answers']) == len(questions):
             correct_answers = 0
@@ -58,8 +60,6 @@ def index(request, question_no):
             session['quiz_score'] = correct_answers
             session['quiz_completed'] = True
             return redirect('game_result')
-
-    session.setdefault('quiz_answers', {})
 
     question = questions[question_no]
     option_list = options[question_no]
